@@ -9,7 +9,7 @@ import pandas as pd
 import torch
 from torch import nn
 
-from common import PROC_DIR, RESULTS_DIR, load_split
+from common import PROC_DIR, RESULTS_DIR, load_split, run_name
 
 
 def main():
@@ -64,7 +64,7 @@ def main():
     RESULTS_DIR.mkdir(exist_ok=True)
     out = pd.DataFrame({"name": test, "cd_true": Yte[:, 0], "cd_pred": P[:, 0],
                         "cl_true": Yte[:, 1], "cl_pred": P[:, 1]})
-    out.to_csv(RESULTS_DIR / f"mlp_{args.task}_test.csv", index=False)
+    out.to_csv(RESULTS_DIR / f"{run_name('mlp', args.task, args.seed)}_test.csv", index=False)
     rel = np.abs(out.cd_pred - out.cd_true) / np.abs(out.cd_true)
     print(f"[MLP] test Cd MAE {np.abs(out.cd_pred - out.cd_true).mean():.5f}  "
           f"mean rel err {rel.mean():.3%}  |  Cl MAE {np.abs(out.cl_pred - out.cl_true).mean():.4f}")

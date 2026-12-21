@@ -1,5 +1,5 @@
 #!/bin/bash
-# Train MLP + GNN and compare, on a GPU node:  qsub -v TASK=scarce hpc/train.pbs
+# Train MLP + GNN and compare, on a GPU node:  qsub -v TASK=scarce,SEED=0 hpc/train.pbs
 #PBS -N airfrans_train
 #PBS -l select=1:ncpus=8:mem=32gb:ngpus=1
 #PBS -l walltime=12:00:00
@@ -10,6 +10,7 @@
 #PBS -m abe            # PBS on Crescent2 requires -M: set your own email above
 
 TASK=${TASK:-scarce}   # scarce | full | reynolds | aoa
+SEED=${SEED:-0}        # seeds other than 0 are saved as results/*_seed<N>_*
 BASE=/mnt/beegfs/home/$USER/cnn
 export AIRFRANS_DATA=$BASE/data
 source "$BASE/miniforge3/etc/profile.d/conda.sh"
@@ -20,7 +21,7 @@ nvidia-smi
 echo "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
 python -c "import torch; torch.zeros(1).cuda(); print(\"CUDA OK:\", torch.cuda.get_device_name(0))" || exit 1
 # MLP and comparison are CPU-only: hide the GPU so PyTorch never touches it.
-CUDA_VISIBLE_DEVICES= python train_mlp.py --task "$TASK"
-python train_gnn.py --task "$TASK" --epochs 100 --n-nodes 16000 --k 12 --hidden 128 --layers 6 \
+CUDA_VISIBLE_DEVICES= python train_mlp.py --task "$TASK" --seed "$SEED"
+python train_gnn.py --task "$TASK" --seed "$SEED" --epochs 100 --n-nodes 16000 --k 12 --hidden 128 --layers 6 \
     --batch-size 4 --workers 6
 CUDA_VISIBLE_DEVICES= python compare.py --task "$TASK"

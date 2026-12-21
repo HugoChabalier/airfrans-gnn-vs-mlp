@@ -18,6 +18,11 @@ NU = 1.56e-5  # kinematic viscosity of air used in AirfRANS [m^2/s]
 CHORD = 1.0
 
 
+def run_name(model: str, task: str, seed: int = 0) -> str:
+    """File stem of a training run; seed 0 has no suffix so the published names stay the same."""
+    return f"{model}_{task}" + (f"_seed{seed}" if seed else "")
+
+
 # ---------------------------------------------------------------------------
 # Splits
 # ---------------------------------------------------------------------------

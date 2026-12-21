@@ -16,7 +16,7 @@ from torch_geometric.loader import DataLoader
 from torch_geometric.nn import MessagePassing
 
 from common import (RESULTS_DIR, AirfransGraphs, compute_stats, dim_targets, force_coefficients,
-                    load_sample, load_split, make_graph, subsample,
+                    load_sample, load_split, make_graph, run_name, subsample,
                     surface_order)
 
 CHANNELS = ["u_x", "u_y", "p", "nut"]
@@ -145,7 +145,8 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, args.lr, total_steps=args.epochs * len(loader))
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    ckpt = RESULTS_DIR / f"gnn_{args.task}.pt"
+    run = run_name("gnn", args.task, args.seed)
+    ckpt = RESULTS_DIR / f"{run}.pt"
     best = np.inf
     for ep in range(args.epochs):
         model.train()
@@ -169,14 +170,14 @@ def main():
 
     model.load_state_dict(torch.load(ckpt, map_location=DEVICE, weights_only=False)["model"])
     res = evaluate(model, test, stats, args, args.max_test)
-    res.to_csv(RESULTS_DIR / f"gnn_{args.task}_test.csv", index=False)
+    res.to_csv(RESULTS_DIR / f"{run}_test.csv", index=False)
     print("[GNN] test relative L2 error per field:")
     print(res[[f"relL2_{c}" for c in CHANNELS]].mean().to_string())
     rel = np.abs(res.cd_pred - res.cd_true) / np.abs(res.cd_true)
     print(f"[GNN] Cd from integrated predicted fields: MAE {np.abs(res.cd_pred - res.cd_true).mean():.5f}"
           f"  mean rel err {rel.mean():.3%}")
-    plot_sample(model, test[0], stats, args, RESULTS_DIR / f"gnn_{args.task}_fields.png")
-    print("saved", RESULTS_DIR / f"gnn_{args.task}_fields.png")
+    plot_sample(model, test[0], stats, args, RESULTS_DIR / f"{run}_fields.png")
+    print("saved", RESULTS_DIR / f"{run}_fields.png")
 
 
 if __name__ == "__main__":
